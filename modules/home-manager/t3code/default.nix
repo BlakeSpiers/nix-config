@@ -16,7 +16,7 @@ let
     inherit (source) hash;
   };
 
-  contents = pkgs.appimageTools.extractType2 { inherit pname version src; };
+  contents = pkgs.appimageTools.extract { inherit pname version src; };
 
   # Agent CLIs and tools the app (and its server child) can find on PATH.
   runtimePackages = with pkgs; [
