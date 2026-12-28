@@ -3,6 +3,7 @@
 {
   imports = [
     ../../modules/home-manager/git
+    ../../modules/home-manager/herdr-notify # phone alerts when a Herdr session needs you
     ../../modules/home-manager/sway
     ../../modules/home-manager/waybar
     ../../modules/home-manager/direnv

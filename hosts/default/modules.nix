@@ -3,6 +3,7 @@
     ../../modules/nixos/connectivity
     ../../modules/nixos/gnome
     ../../modules/nixos/herdr
+    ../../modules/nixos/ntfy # push server for phone alerts
     ../../modules/nixos/nordvpn
     ../../modules/nixos/nvidia
     ../../modules/nixos/sway
