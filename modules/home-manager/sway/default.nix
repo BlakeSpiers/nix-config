@@ -131,7 +131,6 @@
       bars = [ ];
 
       startup = [
-        {command = "code";}
         {command = "firefox";}
         {command = "herdr-app";}
         {command = "rm -f ~/.wobpipe && mkfifo ~/.wobpipe && tail -f ~/.wobpipe | wob &";}
