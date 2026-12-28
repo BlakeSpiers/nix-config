@@ -1,9 +1,9 @@
-"""Watch Herdr's event stream and push alerts to ntfy.
+"""Watch Herdr's event stream and push alerts to ntfy for ignored sessions.
 
-"Needs you" (blocked or error) always alerts; if Herdr says the session is on
-screen somewhere, it waits longer first, in case someone is already answering.
-"Done" alerts only if nobody has looked at that turn (label `herdr.seen`, see
-docs/labels.md in herdrdev/herdr-app).
+"Needs you" (blocked or error) alerts if it is still waiting after IGNORED
+seconds, "done" if by then nobody has looked at that turn (label `herdr.seen`,
+see docs/labels.md in herdrdev/herdr-app). Dealing with a session at the
+computer in that time keeps the phone quiet.
 """
 
 import json
@@ -20,8 +20,7 @@ NTFY_URL = os.environ["NTFY_URL"]
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 CORE_SOCKET = os.path.join(os.environ["XDG_RUNTIME_DIR"], "herdr-core", "default.sock")
 
-GRACE = 5  # let a status settle before alerting
-SEEN_GRACE = 60  # "needs you" while the session is on screen
+IGNORED = 60  # how long a session waits for someone before the phone hears
 RETRY = 15  # after ntfy refuses an alert
 SILENCE = 60  # the core sends a heartbeat every 15s
 
@@ -76,20 +75,20 @@ def publish(addr, rec):
 class Watcher:
     def __init__(self):
         self.terminals = {}
-        self.pending = {}  # address -> (when to alert, when it was noticed)
+        self.pending = {}  # address -> when to alert
 
     def update(self, addr, new):
         old = self.terminals.get(addr)
         self.terminals[addr] = new
-        now = time.monotonic()
+        due = time.monotonic() + IGNORED
         if word(new) in (None, "working"):
             self.pending.pop(addr, None)
         elif needs_you(new):
             if old is None or not needs_you(old):
-                self.pending[addr] = (now + GRACE, now)
+                self.pending[addr] = due
         elif old is not None:
             if turn(new) > turn(old):
-                self.pending[addr] = (now + GRACE, now)
+                self.pending[addr] = due
             elif needs_you(old):
                 self.pending.pop(addr, None)  # answered without a new turn
 
@@ -124,23 +123,19 @@ class Watcher:
 
     def alert_due(self):
         now = time.monotonic()
-        for addr, (due, noticed) in list(self.pending.items()):
+        for addr, due in list(self.pending.items()):
             if due > now:
                 continue
             rec = self.terminals[addr]
-            if seen(rec):
-                if not needs_you(rec):
-                    del self.pending[addr]
-                    continue
-                if now < noticed + SEEN_GRACE:
-                    self.pending[addr] = (noticed + SEEN_GRACE, noticed)
-                    continue
+            if seen(rec) and not needs_you(rec):
+                del self.pending[addr]
+                continue
             try:
                 publish(addr, rec)
                 del self.pending[addr]
             except OSError as error:
                 print(f"ntfy: {error}, retrying", flush=True)
-                self.pending[addr] = (now + RETRY, noticed)
+                self.pending[addr] = now + RETRY
 
     def follow(self):
         """Follow one `hc events` until it ends or goes quiet."""

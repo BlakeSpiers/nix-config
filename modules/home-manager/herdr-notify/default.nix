@@ -1,6 +1,7 @@
 { lib, pkgs, ... }:
 
-# Push an alert to the phone when a Herdr session needs an answer or finishes.
+# Push an alert to the phone when a Herdr session needs an answer or finishes, and
+# nobody has dealt with it for a minute.
 # The server is modules/nixos/ntfy.
 
 let
