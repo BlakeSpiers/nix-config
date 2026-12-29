@@ -6,7 +6,9 @@
 # reboot (or core crash/logout) a kept terminal comes back as a plain shell at
 # the same address (HC_TERMINAL_ID) and never re-runs its program. So:
 #   - a Claude Code hook labels the terminal with the session running in it
-#     (`claude.session`, `claude.cwd`) and drops the label on a deliberate exit;
+#     (`claude.session`, `claude.cwd`) and drops the label on a deliberate exit.
+#     It also marks the terminal kept: the desktop app does that for the ones it
+#     opens, the phone app doesn't, and an unkept terminal is gone after a reboot;
 #   - bash starting as the root program of a terminal that still carries the
 #     label (i.e. a recovered one) runs `claude --resume <session>`.
 
@@ -37,6 +39,11 @@ let
             [[ -n $session ]] || return 0
             # Silent: SessionStart output would be added to Claude's context.
             hc label "$HC_TERMINAL_ID" "claude.session=$session" "claude.cwd=$cwd" >/dev/null 2>&1 || true
+            # Not helpers (`hc run` from another terminal): those end with their parent.
+            if hc get "$HC_TERMINAL_ID" --json 2>/dev/null |
+              jq -e '.parent == null and .keep == false' >/dev/null 2>&1; then
+              hc keep "$HC_TERMINAL_ID" >/dev/null 2>&1 || true
+            fi
             ;;
           SessionEnd)
             # /exit, ctrl-d and /logout end it on purpose. Shutdown signals report
