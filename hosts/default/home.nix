@@ -16,7 +16,7 @@
   home.username = "blake";
   home.homeDirectory = "/home/blake";
 
-  # home.file."repos/simple-nixos/derp.txt".text = ''
+  # home.file."repos/nix-config/derp.txt".text = ''
   #   Woaahah
   # '';
 

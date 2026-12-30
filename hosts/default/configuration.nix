@@ -112,7 +112,7 @@
     enable = true;
     clean.enable = true;
     clean.extraArgs = "--keep 3 --keep-since 7d";
-    flake = "/home/blake/repos/simple-nixos";
+    flake = "/home/blake/repos/nix-config";
   };
 
   # Requirement for Sway
