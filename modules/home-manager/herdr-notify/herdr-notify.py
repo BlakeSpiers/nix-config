@@ -4,6 +4,12 @@
 seconds, "done" if by then nobody has looked at that turn (label `herdr.seen`,
 see docs/labels.md in herdrdev/herdr-app). Dealing with a session at the
 computer in that time keeps the phone quiet.
+
+Sessions on a route (blakespiers-skills, skills/ask/scripts/route) say more through
+labels. `route.quiet` is the last turn nobody needs to hear about. `route.needs` is
+what a lead wants from you and `route.ended` how its route ended, both only for the
+turn in `route.asked`. `route.step` marks a step: one that stops without a quiet
+turn needs you.
 """
 
 import json
@@ -43,22 +49,39 @@ def turn(rec):
     return rec.get("turn") or 0
 
 
-def seen(rec):
+def label(rec, key):
+    return (rec.get("labels") or {}).get(key)
+
+
+def covers_turn(rec, key):
+    """Does the turn number in this label reach the last turn?"""
     try:
-        return int(rec["labels"]["herdr.seen"]) >= turn(rec)
-    except (KeyError, TypeError, ValueError):
+        return int(label(rec, key)) >= turn(rec)
+    except (TypeError, ValueError):
         return False
+
+
+def nothing_new(rec):
+    return covers_turn(rec, "herdr.seen") or covers_turn(rec, "route.quiet")
+
+
+def this_turns(rec, key):
+    return label(rec, key) if covers_turn(rec, "route.asked") else None
 
 
 def publish(addr, rec):
     status = rec.get("status") or {}
-    where = (rec.get("labels") or {}).get("where") or rec.get("name") or addr
+    where = label(rec, "where") or rec.get("name") or addr
     if needs_you(rec):
         title, priority, tag = f"{where} needs you", 4, "raising_hand"
         reason = "Hit an error" if word(rec) == "error" else KINDS.get(status.get("kind"))
+    elif this_turns(rec, "route.needs") or label(rec, "route.step"):
+        reason = this_turns(rec, "route.needs")
+        where = where.removesuffix(f": {reason}")  # a lead's tab is named after it
+        title, priority, tag = f"{where} needs you", 4, "raising_hand"
     else:
         title, priority, tag = f"{where} is done", 3, "white_check_mark"
-        reason = None
+        reason = this_turns(rec, "route.ended")
     message = " · ".join(filter(None, [reason, status.get("msg"), rec.get("title")]))
     body = {
         "topic": NTFY_TOPIC,
@@ -76,10 +99,13 @@ class Watcher:
     def __init__(self):
         self.terminals = {}
         self.pending = {}  # address -> when to alert
+        self.told = {}  # address -> the `route.needs` last sent, and what you'd seen by then
 
     def update(self, addr, new):
         old = self.terminals.get(addr)
         self.terminals[addr] = new
+        if not label(new, "route.needs"):
+            self.told.pop(addr, None)
         due = time.monotonic() + IGNORED
         if word(new) in (None, "working"):
             self.pending.pop(addr, None)
@@ -95,6 +121,7 @@ class Watcher:
     def forget(self, addr):
         self.terminals.pop(addr, None)
         self.pending.pop(addr, None)
+        self.told.pop(addr, None)
 
     def snapshot(self, records):
         live = {r["address"]: r for r in records if r.get("state") == "live"}
@@ -127,12 +154,16 @@ class Watcher:
             if due > now:
                 continue
             rec = self.terminals[addr]
-            if seen(rec) and not needs_you(rec):
+            need = this_turns(rec, "route.needs")
+            ask = need and (need, label(rec, "herdr.seen"))
+            if not needs_you(rec) and (nothing_new(rec) or (ask and ask == self.told.get(addr))):
                 del self.pending[addr]
                 continue
             try:
                 publish(addr, rec)
                 del self.pending[addr]
+                if ask and not needs_you(rec):
+                    self.told[addr] = ask
             except OSError as error:
                 print(f"ntfy: {error}, retrying", flush=True)
                 self.pending[addr] = now + RETRY

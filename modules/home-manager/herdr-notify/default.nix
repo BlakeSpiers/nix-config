@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 # Push an alert to the phone when a Herdr session needs an answer or finishes, and
-# nobody has dealt with it for a minute.
+# nobody has dealt with it for a minute. Route steps that finish stay quiet.
 # The server is modules/nixos/ntfy.
 
 let
