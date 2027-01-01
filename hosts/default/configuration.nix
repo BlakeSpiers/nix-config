@@ -76,6 +76,8 @@
     isNormalUser = true;
     description = "Blake";
     extraGroups = [ "networkmanager" "wheel" ];
+    # Start user services (T3 Code, herdr-notify) at boot instead of at login
+    linger = true;
   };
 
   # Allow unfree packages

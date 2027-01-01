@@ -46,7 +46,7 @@ This is a NixOS flake configuration for a single host (`home-desktop`, x86_64-li
 | `modules/home-manager/sway/` | Sway user config: multi-monitor layout, keybindings, startup apps, GTK theme |
 | `modules/home-manager/git/` | Git user/email config |
 | `modules/home-manager/direnv/` | direnv + nix-direnv + bash setup |
-| `modules/home-manager/t3code/` | T3 Code desktop + `t3` CLI from upstream AppImage; version pinned in `source.json`, bumped by `./update-t3code.sh` |
+| `modules/home-manager/t3code/` | T3 Code desktop + `t3` CLI from upstream AppImage, plus the `t3code` user service that runs the server from boot; version pinned in `source.json`, bumped by `./update-t3code.sh` |
 
 ### How to extend
 

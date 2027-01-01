@@ -86,4 +86,40 @@ let
 in
 {
   home.packages = [ t3code ];
+
+  # Run the server from boot, so T3 Connect reaches this machine before anyone
+  # logs in (needs lingering: users.users.blake.linger in configuration.nix).
+  # Mirrors the unit `t3 service install` writes, but runs the Nix-pinned CLI;
+  # don't run that command or `t3 up` here, they manage their own copy.
+  # The desktop app can't start its own server while this one is running: connect
+  # it to this one in Settings -> Environments.
+  systemd.user.services.t3code = {
+    Unit = {
+      Description = "T3 Code server";
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      ExecStart = "${t3code}/bin/t3 serve --no-browser";
+      WorkingDirectory = "%h";
+      # Before login the user manager has no profile on PATH, and agents need
+      # the usual tools.
+      Environment = [
+        "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin"
+      ];
+      # The main process is the FHS sandbox, which dies on SIGTERM and takes the
+      # server down with it uncleanly. Stop the server inside it and wait.
+      ExecStop = pkgs.writeShellScript "t3code-stop" ''
+        server=$(${pkgs.procps}/bin/pgrep -P "$MAINPID") || exit 0
+        kill -TERM $server
+        ${pkgs.coreutils}/bin/tail --pid="$server" -f /dev/null
+      '';
+      KillMode = "mixed";
+      # Don't stop the server when the kernel kills one of its agents for memory.
+      OOMPolicy = "continue";
+      Restart = "always";
+      RestartSec = 5;
+    };
+  };
 }
