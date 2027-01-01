@@ -42,7 +42,7 @@ This is a NixOS flake configuration for a single host (`home-desktop`, x86_64-li
 | `modules/nixos/sway/` | Sway WM system config + greeter (tuigreet is active; gtkgreet and regreet are alternatives) |
 | `modules/nixos/gnome/` | GNOME/GDM config (imported but available as alternative) |
 | `modules/nixos/ntfy/` | ntfy push server for phone alerts, tailnet only (port 2586) |
-| `modules/home-manager/herdr-notify/` | Watches Herdr sessions and pushes "needs you" / "done" alerts to ntfy |
+| `modules/home-manager/herdr-notify/` | Watches Herdr sessions and pushes "needs you" / "done" alerts to ntfy; tests in `test_herdr_notify.py` |
 | `modules/home-manager/sway/` | Sway user config: multi-monitor layout, keybindings, startup apps, GTK theme |
 | `modules/home-manager/git/` | Git user/email config |
 | `modules/home-manager/direnv/` | direnv + nix-direnv + bash setup |
